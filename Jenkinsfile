@@ -17,7 +17,10 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                script {
+                    // Lab 9: commit przebiegu trafia do metrics.json (zmienna GIT_COMMIT)
+                    env.GIT_COMMIT = checkout(scm).GIT_COMMIT
+                }
                 sh 'git log -1 --format="%h %s"'
             }
         }
@@ -46,6 +49,7 @@ pipeline {
                 CV_REPEATS = '0'
                 MODEL_PATH = 'models/model.pkl'
                 RESULTS_PATH = 'models/wyniki.txt'
+                METRICS_PATH = 'models/metrics.json'
                 // Lab 9: próg jakości modelu (accuracy na zbiorze testowym)
                 MIN_ACCURACY = '0.90'
             }
@@ -103,10 +107,10 @@ pipeline {
         }
     }
 
-    // Lab 8, zad. 6: model jako artefakt tylko po udanym przebiegu wszystkich etapów
+    // Model i opisujące go metryki jako artefakty tylko po udanym przebiegu wszystkich etapów
     post {
         success {
-            archiveArtifacts artifacts: 'models/model.pkl',
+            archiveArtifacts artifacts: 'models/model.pkl, models/metrics.json, models/wyniki.txt',
                              fingerprint: true, onlyIfSuccessful: true
         }
     }
