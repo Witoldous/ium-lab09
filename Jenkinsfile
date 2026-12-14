@@ -58,6 +58,8 @@ pipeline {
                 METRICS_PATH = 'models/metrics.json'
                 // Lab 9: próg jakości modelu (accuracy na zbiorze testowym)
                 MIN_ACCURACY = '0.90'
+                // params.C ma wartość domyślną także w 1. przebiegu, gdy zmiennej $C jeszcze nie ma
+                TRAIN_C = "${params.C}"
             }
             stages {
                 stage('Build') {
@@ -99,8 +101,8 @@ pipeline {
 
                 stage('Train') {
                     steps {
-                        // parametr jako zmienna środowiskowa $C, nie wklejany w treść skryptu
-                        sh 'uv run python src/train.py --C "$C"'
+                        // parametr jako zmienna środowiskowa, nie wklejany w treść skryptu
+                        sh 'uv run python src/train.py --C "$TRAIN_C"'
                     }
                 }
 
