@@ -1,0 +1,98 @@
+// Lab 8: pipeline jako kod dla projektu ML z lab. 5
+// (zbiór wine, StandardScaler + LogisticRegression)
+pipeline {
+    // Checkout i budowanie obrazu na węźle Jenkinsa (klient docker + demon hosta)
+    agent any
+
+    options {
+        skipDefaultCheckout()           // checkout jako jawny, pierwszy etap
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        IMAGE = 'ium-trainer:1.0'       // obraz z Dockerfile z lab. 4/5
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                sh 'git log -1 --format="%h %s"'
+            }
+        }
+
+        stage('Obraz Docker') {
+            steps {
+                // Dockerfile z lab. 5: python:3.11-slim + uv; warstwy z cache demona
+                sh 'docker build -t "$IMAGE" .'
+            }
+        }
+
+        // Kolejne etapy w kontenerze z obrazem z lab. 4/5, ten sam workspace
+        stage('W kontenerze ium-trainer') {
+            agent {
+                docker {
+                    image 'ium-trainer:1.0'
+                    reuseNode true
+                }
+            }
+            environment {
+                // cache uv w workspace (wolumen jenkins_home): kolejne przebiegi
+                // nie pobierają bibliotek; kontener działa jako uid 1000 bez HOME
+                UV_CACHE_DIR = "${WORKSPACE}/.uv-cache"
+                UV_NO_PROGRESS = '1'
+                // konfiguracja pipeline'u ML (klucze jak w .env.train z lab. 5)
+                CV_REPEATS = '0'
+                MODEL_PATH = 'models/model.pkl'
+                RESULTS_PATH = 'models/wyniki.txt'
+            }
+            stages {
+                stage('Build') {
+                    steps {
+                        sh 'python --version && uv --version'
+                        // wariant 2 (pyproject.toml): --locked = wersje z uv.lock,
+                        // błąd, gdy uv.lock nie pasuje do pyproject.toml
+                        sh 'uv sync --locked'
+                    }
+                }
+
+                // Fail fast: tani lint przed testami (import sklearn/pandas)
+                stage('Lint') {
+                    steps {
+                        sh 'uv run ruff format --check .'
+                        sh 'uv run ruff check .'
+                    }
+                }
+
+                stage('Test') {
+                    steps {
+                        // .venv z etapu Build; raport JUnit dla Jenkinsa
+                        sh 'uv run pytest -v --junitxml=reports/junit.xml'
+                    }
+                    post {
+                        always {
+                            junit 'reports/junit.xml'
+                        }
+                    }
+                }
+
+                // Najdroższy etap na końcu: trening po udanym lincie i testach
+                stage('Train') {
+                    steps {
+                        sh 'uv run python src/train.py'
+                        sh 'uv run python src/evaluate.py'
+                    }
+                }
+            }
+        }
+    }
+
+    // Zadanie 6: model jako artefakt tylko po udanym przebiegu wszystkich etapów
+    post {
+        success {
+            archiveArtifacts artifacts: 'models/model.pkl, models/wyniki.txt',
+                             fingerprint: true, onlyIfSuccessful: true
+        }
+    }
+}
