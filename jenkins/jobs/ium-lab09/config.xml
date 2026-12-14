@@ -1,6 +1,6 @@
 <?xml version='1.1' encoding='UTF-8'?>
 <flow-definition plugin="workflow-job">
-  <description>Lab 8: pipeline projektu ML z lab. 5 z pliku Jenkinsfile w repozytorium (Pipeline script from SCM)</description>
+  <description>Lab 9: potok ML (Data prep, Train, Evaluate z progiem jakości) z Jenkinsfile w repozytorium</description>
   <keepDependencies>false</keepDependencies>
   <properties/>
   <definition class="org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition" plugin="workflow-cps">
@@ -8,7 +8,7 @@
       <configVersion>2</configVersion>
       <userRemoteConfigs>
         <hudson.plugins.git.UserRemoteConfig>
-          <url>https://github.com/Witoldous/ium-lab08.git</url>
+          <url>https://github.com/Witoldous/ium-lab09.git</url>
         </hudson.plugins.git.UserRemoteConfig>
       </userRemoteConfigs>
       <branches>
