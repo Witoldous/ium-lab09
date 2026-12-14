@@ -10,6 +10,12 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
+    // Lab 9: wartość podawana przy starcie (Build with Parameters), bez zmiany Jenkinsfile
+    parameters {
+        string(name: 'C', defaultValue: '1.0',
+               description: 'Odwrotność siły regularyzacji LogisticRegression (liczba > 0)')
+    }
+
     environment {
         IMAGE = 'ium-trainer:1.0'       // obraz z Dockerfile z lab. 4/5
     }
@@ -93,7 +99,8 @@ pipeline {
 
                 stage('Train') {
                     steps {
-                        sh 'uv run python src/train.py'
+                        // parametr jako zmienna środowiskowa $C, nie wklejany w treść skryptu
+                        sh 'uv run python src/train.py --C "$C"'
                     }
                 }
 
