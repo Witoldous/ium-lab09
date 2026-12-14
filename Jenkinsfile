@@ -10,10 +10,10 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
-    // Lab 9: wartość podawana przy starcie (Build with Parameters), bez zmiany Jenkinsfile
+    // Lab 9: wartość podawana przy starcie (Build with Parameters)
     parameters {
         string(name: 'C', defaultValue: '1.0',
-               description: 'Odwrotność siły regularyzacji LogisticRegression (liczba > 0)')
+               description: 'Odwrotność siły regularyzacji (liczba > 0)')
     }
 
     environment {
@@ -24,7 +24,7 @@ pipeline {
         stage('Checkout') {
             steps {
                 script {
-                    // Lab 9: commit przebiegu trafia do metrics.json (zmienna GIT_COMMIT)
+                    // Lab 9: commit przebiegu do metrics.json (GIT_COMMIT)
                     env.GIT_COMMIT = checkout(scm).GIT_COMMIT
                 }
                 sh 'git log -1 --format="%h %s"'
@@ -33,7 +33,7 @@ pipeline {
 
         stage('Obraz Docker') {
             steps {
-                // Dockerfile z lab. 5: python:3.11-slim + uv; warstwy z cache demona
+                // Dockerfile z lab. 5: python:3.11-slim + uv
                 sh 'docker build -t "$IMAGE" .'
             }
         }
@@ -58,7 +58,7 @@ pipeline {
                 METRICS_PATH = 'models/metrics.json'
                 // Lab 9: próg jakości modelu (accuracy na zbiorze testowym)
                 MIN_ACCURACY = '0.90'
-                // params.C ma wartość domyślną także w 1. przebiegu, gdy zmiennej $C jeszcze nie ma
+                // params.C ma wartość domyślną także w 1. przebiegu (bez $C)
                 TRAIN_C = "${params.C}"
             }
             stages {
@@ -91,35 +91,37 @@ pipeline {
                     }
                 }
 
-                // Lab 9: dawny etap Train (trening + ewaluacja) rozdzielony na osobne kroki ML
+                // Lab 9: dawny Train (trening + ewaluacja) jako osobne etapy
                 stage('Data prep') {
                     steps {
-                        // surowy CSV -> czyszczenie -> data/prepared/train.csv i test.csv
+                        // CSV -> czyszczenie -> data/prepared/{train,test}.csv
                         sh 'uv run python src/data_prep.py'
                     }
                 }
 
                 stage('Train') {
                     steps {
-                        // parametr jako zmienna środowiskowa, nie wklejany w treść skryptu
+                        // parametr przez zmienną środowiskową, nie w treści
                         sh 'uv run python src/train.py --C "$TRAIN_C"'
                     }
                 }
 
-                // Bramka jakości: accuracy < MIN_ACCURACY -> kod wyjścia 1 -> koniec przebiegu
+                // Bramka jakości: accuracy < MIN_ACCURACY -> kod 1 -> stop
                 stage('Evaluate') {
                     steps {
-                        sh 'uv run python src/evaluate.py --min-accuracy "$MIN_ACCURACY"'
+                        sh '''uv run python src/evaluate.py \
+                              --min-accuracy "$MIN_ACCURACY"'''
                     }
                 }
             }
         }
     }
 
-    // Model i opisujące go metryki jako artefakty tylko po udanym przebiegu wszystkich etapów
+    // Model i jego metryki jako artefakty tylko po udanym przebiegu
     post {
         success {
-            archiveArtifacts artifacts: 'models/model.pkl, models/metrics.json, models/wyniki.txt',
+            archiveArtifacts artifacts:
+                'models/model.pkl, models/metrics.json, models/wyniki.txt',
                              fingerprint: true, onlyIfSuccessful: true
         }
     }
