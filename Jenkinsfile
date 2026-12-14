@@ -57,7 +57,7 @@ pipeline {
                 RESULTS_PATH = 'models/wyniki.txt'
                 METRICS_PATH = 'models/metrics.json'
                 // Lab 9: próg jakości modelu (accuracy na zbiorze testowym)
-                MIN_ACCURACY = '0.90'
+                MIN_ACCURACY = '1.01'
                 // params.C ma wartość domyślną także w 1. przebiegu, gdy zmiennej $C jeszcze nie ma
                 TRAIN_C = "${params.C}"
             }
