@@ -1,4 +1,4 @@
-// Lab 8: pipeline jako kod dla projektu ML z lab. 5
+// Lab 8-9: pipeline jako kod (potok ML) dla projektu ML z lab. 5
 // (zbiór wine, StandardScaler + LogisticRegression)
 pipeline {
     // Checkout i budowanie obrazu na węźle Jenkinsa (klient docker + demon hosta)
@@ -77,21 +77,27 @@ pipeline {
                     }
                 }
 
-                // Najdroższy etap na końcu: trening po udanym lincie i testach
+                // Lab 9: dawny etap Train (trening + ewaluacja) rozdzielony na osobne kroki ML
+                stage('Data prep') {
+                    steps {
+                        // surowy CSV -> czyszczenie -> data/prepared/train.csv i test.csv
+                        sh 'uv run python src/data_prep.py'
+                    }
+                }
+
                 stage('Train') {
                     steps {
                         sh 'uv run python src/train.py'
-                        sh 'uv run python src/evaluate.py'
                     }
                 }
             }
         }
     }
 
-    // Zadanie 6: model jako artefakt tylko po udanym przebiegu wszystkich etapów
+    // Lab 8, zad. 6: model jako artefakt tylko po udanym przebiegu wszystkich etapów
     post {
         success {
-            archiveArtifacts artifacts: 'models/model.pkl, models/wyniki.txt',
+            archiveArtifacts artifacts: 'models/model.pkl',
                              fingerprint: true, onlyIfSuccessful: true
         }
     }

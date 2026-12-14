@@ -9,7 +9,7 @@ from sklearn.model_selection import RepeatedStratifiedKFold, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from data_prep import DATA_PATH, RANDOM_SEED, load_data, split_data
+from data_prep import RANDOM_SEED, TRAIN_PATH, load_xy
 
 # Zadanie 4: hiperparametry i ścieżka modelu z pliku .env
 load_dotenv()
@@ -51,8 +51,8 @@ def save_model(model, path=MODEL_PATH):
 
 
 if __name__ == "__main__":
-    df = load_data(DATA_PATH)
-    X_train, X_test, y_train, y_test = split_data(df)
+    # Lab 9: trening na zbiorze przygotowanym w etapie Data prep (bez ponownego podziału)
+    X_train, y_train = load_xy(TRAIN_PATH)
     if CV_REPEATS > 0:
         scores = cross_validate(X_train, y_train)
         print(
@@ -60,4 +60,4 @@ if __name__ == "__main__":
         )
     model = train(X_train, y_train)
     save_model(model)
-    print(f"Wytrenowano model na {len(X_train)} próbkach, zapisano do {MODEL_PATH}")
+    print(f"Wytrenowano model na {len(X_train)} próbkach ({TRAIN_PATH}), zapisano do {MODEL_PATH}")

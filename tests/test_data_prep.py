@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from sklearn.datasets import load_wine
 
-from data_prep import load_data, split_data
+from data_prep import clean_data, load_data, load_xy, prepare, split_data
 
 
 @pytest.fixture
@@ -82,3 +82,27 @@ def test_load_data_empty_file_raises(tmp_path):
     path.write_text("")
     with pytest.raises(ValueError, match="pusty"):
         load_data(path)
+
+
+def test_clean_data_removes_missing_and_duplicates(df):
+    """Lab 9: Data prep usuwa wiersze z brakami i duplikaty."""
+    dirty = pd.concat([df, df.iloc[:3]], ignore_index=True)
+    dirty.loc[10, "alcohol"] = None
+    clean, removed = clean_data(dirty)
+    assert removed == {"braki": 1, "duplikaty": 3}
+    assert len(clean) == len(df) - 1
+    assert not clean.isna().any().any()
+
+
+def test_prepare_writes_disjoint_train_and_test(df, tmp_path):
+    """Lab 9: Data prep zapisuje rozłączne train.csv i test.csv z kolumną docelową."""
+    raw = tmp_path / "raw.csv"
+    df.to_csv(raw, index=False)
+    train_path, test_path = tmp_path / "p" / "train.csv", tmp_path / "p" / "test.csv"
+    _, _, n_train, n_test = prepare(raw, train_path, test_path)
+    X_train, y_train = load_xy(train_path)
+    X_test, y_test = load_xy(test_path)
+    assert (len(X_train), len(X_test)) == (n_train, n_test)
+    assert n_train + n_test == len(df)
+    assert "target" not in X_train.columns and y_test.name == "target"
+    assert set(y_train.unique()) == set(y_test.unique()) == {0, 1, 2}

@@ -6,7 +6,7 @@ import joblib
 from dotenv import load_dotenv
 from sklearn.metrics import accuracy_score, classification_report
 
-from data_prep import DATA_PATH, load_data, split_data
+from data_prep import TEST_PATH, load_xy
 
 # Zadanie 4: ścieżki artefaktów z pliku .env
 load_dotenv()
@@ -22,8 +22,8 @@ def evaluate(model, X_test, y_test):
 
 if __name__ == "__main__":
     model = joblib.load(MODEL_PATH)  # ten sam format co w train.py
-    # Ten sam podział (to samo ziarno z .env) co przy treningu -> model nie widział tych danych
-    _, X_test, _, y_test = split_data(load_data(DATA_PATH))
+    # Zbiór testowy z etapu Data prep -> model nie widział tych danych
+    X_test, y_test = load_xy(TEST_PATH)
     acc, report = evaluate(model, X_test, y_test)
 
     text = (

@@ -7,3 +7,4 @@ wyniki.txt
 .uv-cache/
 .ruff_cache/
 reports/
+data/prepared/
