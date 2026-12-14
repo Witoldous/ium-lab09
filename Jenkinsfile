@@ -122,7 +122,7 @@ pipeline {
         success {
             archiveArtifacts artifacts:
                 'models/model.pkl, models/metrics.json, models/wyniki.txt',
-                             fingerprint: true, onlyIfSuccessful: true
+                fingerprint: true, onlyIfSuccessful: true
         }
     }
 }
