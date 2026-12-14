@@ -46,6 +46,8 @@ pipeline {
                 CV_REPEATS = '0'
                 MODEL_PATH = 'models/model.pkl'
                 RESULTS_PATH = 'models/wyniki.txt'
+                // Lab 9: próg jakości modelu (accuracy na zbiorze testowym)
+                MIN_ACCURACY = '0.90'
             }
             stages {
                 stage('Build') {
@@ -88,6 +90,13 @@ pipeline {
                 stage('Train') {
                     steps {
                         sh 'uv run python src/train.py'
+                    }
+                }
+
+                // Bramka jakości: accuracy < MIN_ACCURACY -> kod wyjścia 1 -> koniec przebiegu
+                stage('Evaluate') {
+                    steps {
+                        sh 'uv run python src/evaluate.py --min-accuracy "$MIN_ACCURACY"'
                     }
                 }
             }
